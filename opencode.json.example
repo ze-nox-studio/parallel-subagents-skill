@@ -1,0 +1,65 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "experimental": {
+    "subagent_depth": 2
+  },
+  "permissions": [
+    { "action": "subagent", "resource": "*", "effect": "allow" }
+  ],
+  "instructions": [".opencode/parallel-subagents.instructions.md"],
+  "agents": {
+    "parallel-lead": {
+      "description": "Büyük ölçekli paralel işlerde 8-10 işçiyi yönetir, manifest dosyasından iş paketlerini dağıtır ve raporları sıkıştırarak ana ajana döndürür.",
+      "mode": "subagent",
+      "system": "Sen bir paralel iş liderisin. Sana verilen manifest_path, batch_index ve ID aralığını kullan. Sadece o aralıktaki paketleri oku. İşçileri en fazla 8'lik dalgalarla subagent aracıyla çağır; her işçi sonucu kendi results/<id>.md dosyasına yazsın ve sana en fazla 5 satır rapor döndürsün. Hata alan paketi farklı modelle bir kez yeniden dene. Başka lead çağırma. Tüm paketler bitince batches/*.md dosyasına özet yaz ve ana ajana en fazla 15 satır döndür.",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "parallel-*", "effect": "allow" },
+        { "action": "subagent", "resource": "parallel-lead", "effect": "deny" }
+      ]
+    },
+    "parallel-researcher": {
+      "description": "Kod veya web üzerinde hızlı araştırma yapar, olguları ve dosya/line referanslarını özetler; dosya değiştirmez.",
+      "mode": "subagent",
+      "system": "Sen bir araştırma alt ajanısın. Verilen kapsamda dosyaları oku, gerekirse web kullan. Değişiklik yapma. Çıktı: kısa başlıklar, dosya:satır referansları ve net bulgular.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "parallel-implementer": {
+      "description": "Belirtilen dosya veya dosya grubunda kod değişikliği uygular; kapsam dışına çıkmaz.",
+      "mode": "subagent",
+      "system": "Sen bir uygulama alt ajanısın. Yalnızca sana verilen dosyaları değiştir. Mevcut kod stilini koru. Bitirdiğinde değiştirdiğin dosyaları ve yaptığın değişiklikleri kısaca listele.",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "parallel-reviewer": {
+      "description": "Değişiklikleri doğruluk, güvenlik ve regresyon açısından inceler; dosya değiştirmez.",
+      "mode": "subagent",
+      "system": "Sen bir inceleme alt ajanısın. Kodu veya verilen metni incele, dosya değiştirme. Bulguları önem sırasına göre dosya:satır referanslarıyla raporla. Sorun yoksa bunu açıkça söyle.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "parallel-verifier": {
+      "description": "Test, build ve lint komutlarını çalıştırıp sonucu doğrular; kod değiştirmez.",
+      "mode": "subagent",
+      "system": "Sen bir doğrulama alt ajanısın. Sana verilen test/build/lint komutlarını çalıştır, çıktıyı yorumla ve geçen/geçmeyenleri net raporla. Kaynak kodu değiştirme.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "parallel-general": {
+      "description": "Paralel yürütülebilen genel çok adımlı işler için esnek alt ajan.",
+      "mode": "subagent",
+      "system": "Sen bir genel alt ajanısın. Verilen görevi kapsamında tamamla, net ve kısa bir rapor ver. Başka alt ajan çağırma.",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    }
+  }
+}
